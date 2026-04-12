@@ -1,0 +1,5 @@
+jira:
+  base-url: ${JIRA_BASE}
+  email: ${JIRA_EMAIL}
+  token: ${JIRA_TOKEN}
+  project-key: ${JIRA_PROJECT_KEY:SCRUM}
