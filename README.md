@@ -1,133 +1,150 @@
-# MCP Jira Integration
-
-Spring Boot backend integrating with Jira REST API, following a clean architecture approach and evolving towards MCP-style tools.
-
-## Features
-- List Jira issues by project
-- Create Jira issues via REST endpoint
-- Clean separation between domain, application, and infrastructure layers
-
-## Tech Stack
-- Java 21
-- Spring Boot
-- Jira REST API
-
-## Next Steps
-- Introduce MCP-style tools abstraction
-- Integrate with AI agent layer
-
-
 # 🚀 MCP Jira Integration (Spring Boot)
 
-This project demonstrates a backend service built with **Spring Boot** that integrates with the **Jira REST API** using a clean, modular structure inspired by **Hexagonal Architecture**.
-
-The goal is to expose Jira capabilities (like listing and creating issues) through a local API, preparing the foundation for future **MCP (Model Context Protocol) tools**.
+Backend service built with **Spring Boot** integrating with the **Jira REST API**, following a modular design inspired by **Hexagonal Architecture** and evolving towards **MCP-style tools**.
 
 ---
 
 ## 🧠 Overview
 
-The application connects to Jira and allows:
+This application allows:
 
-- 📥 Retrieve issues from a project
-- 📤 Create new issues programmatically
-- 🔌 Expose these operations via REST endpoints
-- 🧱 Maintain a clean separation between domain, application, and infrastructure
+* 📥 Retrieve Jira issues by project
+* 📤 Create Jira issues programmatically
+* 🔌 Expose functionality via REST endpoints
+* 🧩 Execute actions via MCP-style tools
 
 ---
 
 ## 🏗️ Architecture
 
-The project follows a simplified **hexagonal architecture
+The project follows a simplified hexagonal structure:
 
+```
 com.joaoborges.mcpjira
-├── application # Business logic (JiraService)
+├── application        # Business logic (JiraService)
 ├── domain
-│ ├── model # Core domain models (JiraIssue)
-│ └── port # Interfaces (JiraGateway)
+│   ├── model         # Core domain models (JiraIssue)
+│   └── port          # Interfaces (JiraGateway)
 ├── infrastructure
-│ └── jira # External integration (REST client)
-├── config # Configuration (JiraProperties)
-
+│   └── jira          # External integration (REST client)
+├── mcp.tool          # MCP-style tools + registry
+├── config            # Configuration
+```
 
 ---
 
 ## ⚙️ Configuration
 
-The application uses environment variables:
+Set environment variables:
 
 ```bash
 JIRA_BASE=https://your-domain.atlassian.net
 JIRA_EMAIL=your-email
 JIRA_TOKEN=your-api-token
 JIRA_PROJECT_KEY=SCRUM
+```
 
 ---
 
-🔌 API Endpoints
-📥 Get Jira Issues
+## 🔌 REST API
+
+### Get Jira Issues
+
+```http
 GET /test/issues?projectKey=SCRUM
+```
 
-Example Response
-[
-  {
-    "key": "SCRUM-5",
-    "summary": "MCP Test Issue",
-    "status": "To Do"
-  },
-  {
-    "key": "SCRUM-3",
-    "summary": "Task 3",
-    "status": "In Progress"
-  }
-]
----
-📤 Create Jira Issue
+### Create Jira Issue
+
+```http
 POST /api/jira/issues?projectKey=SCRUM
+```
 
-Request Body
+Request:
+
+```json
 {
   "summary": "Created from Spring endpoint",
   "description": "Testing create issue through backend"
 }
+```
 
-Example Response
-SCRUM-6
 ---
-🧪 How to Run
+
+## 🧰 MCP-Style Tools
+
+### Available tools
+
+* `list_issues`
+* `create_issue`
+
+### List tools
+
+```bash
+curl "http://localhost:8080/mcp/tools"
+```
+
+Response:
+
+```json
+["create_issue","list_issues"]
+```
+
+---
+
+## 🔧 Tool Execution (cURL)
+
+### List issues
+
+```bash
+curl -X POST "http://localhost:8080/mcp/execute" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "toolName": "list_issues",
+    "arguments": {
+      "projectKey": "SCRUM"
+    }
+  }'
+```
+
+---
+
+### Create issue
+
+```bash
+curl -X POST "http://localhost:8080/mcp/execute" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "toolName": "create_issue",
+    "arguments": {
+      "projectKey": "SCRUM",
+      "summary": "Created via Tool Registry",
+      "description": "Testing MCP-style execution"
+    }
+  }'
+```
+
+---
+
+## 🧪 Run Locally
+
+```bash
 mvn spring-boot:run
+```
 
-Then access:
+Then open:
 
+```text
 http://localhost:8080/test/issues?projectKey=SCRUM
+```
 
+---
 
-## ✅ MCP-Style Tools
+## 🚀 Next Steps
 
-The project now includes a first MCP-like tool layer on top of the Jira integration.
+* Integrate Spring AI for natural language → tool execution
+* Add structured output parsing
+* Extend tools (assignee, labels, priority)
+* Connect to an AI agent layer
 
-### Implemented tools
-
-- `list-issues`
-- `create-issue`
-
-These tools use the existing application and infrastructure layers, keeping the integration logic separated from higher-level tool execution.
-
-### Example endpoints
-
-#### List issues
-
-```http
-GET /mcp/tools/list-issues?projectKey=SCRUM
-
-Create issue
-POST /mcp/tools/create-issue?projectKey=SCRUM
-
-Example create request:
-{
-  "summary": "Created through MCP tool",
-  "description": "Testing MCP-style create issue flow"
-}
-
-Example response:
-SCRUM-7
+---

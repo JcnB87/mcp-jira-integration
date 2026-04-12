@@ -5,9 +5,10 @@ import com.joaoborges.mcpjira.domain.model.JiraIssue;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Map;
 
 @Component
-public class ListIssuesTool {
+public class ListIssuesTool implements Tool {
 
     private final JiraService jiraService;
 
@@ -15,7 +16,17 @@ public class ListIssuesTool {
         this.jiraService = jiraService;
     }
 
-    public List<JiraIssue> execute(String projectKey) {
-        return jiraService.getIssues(projectKey);
+    @Override
+    public String name() {
+        return "list_issues";
+    }
+
+    @Override
+    public ToolResponse execute(ToolRequest request) {
+        Map<String, Object> args = request.arguments();
+        String projectKey = (String) args.getOrDefault("projectKey", "SCRUM");
+
+        List<JiraIssue> issues = jiraService.getIssues(projectKey);
+        return new ToolResponse(name(), issues);
     }
 }
