@@ -100,3 +100,34 @@ mvn spring-boot:run
 Then access:
 
 http://localhost:8080/test/issues?projectKey=SCRUM
+
+
+## ✅ MCP-Style Tools
+
+The project now includes a first MCP-like tool layer on top of the Jira integration.
+
+### Implemented tools
+
+- `list-issues`
+- `create-issue`
+
+These tools use the existing application and infrastructure layers, keeping the integration logic separated from higher-level tool execution.
+
+### Example endpoints
+
+#### List issues
+
+```http
+GET /mcp/tools/list-issues?projectKey=SCRUM
+
+Create issue
+POST /mcp/tools/create-issue?projectKey=SCRUM
+
+Example create request:
+{
+  "summary": "Created through MCP tool",
+  "description": "Testing MCP-style create issue flow"
+}
+
+Example response:
+SCRUM-7
