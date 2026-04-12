@@ -1,3 +1,22 @@
+# MCP Jira Integration
+
+Spring Boot backend integrating with Jira REST API, following a clean architecture approach and evolving towards MCP-style tools.
+
+## Features
+- List Jira issues by project
+- Create Jira issues via REST endpoint
+- Clean separation between domain, application, and infrastructure layers
+
+## Tech Stack
+- Java 21
+- Spring Boot
+- Jira REST API
+
+## Next Steps
+- Introduce MCP-style tools abstraction
+- Integrate with AI agent layer
+
+
 # 🚀 MCP Jira Integration (Spring Boot)
 
 This project demonstrates a backend service built with **Spring Boot** that integrates with the **Jira REST API** using a clean, modular structure inspired by **Hexagonal Architecture**.
