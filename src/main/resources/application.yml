@@ -3,3 +3,8 @@ jira:
   email: ${JIRA_EMAIL}
   token: ${JIRA_TOKEN}
   project-key: ${JIRA_PROJECT_KEY:SCRUM}
+
+spring:
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY}
