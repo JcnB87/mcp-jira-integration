@@ -21,7 +21,7 @@ public class CreateIssueTool implements Tool {
 
     @Override
     public ToolResponse execute(ToolRequest request) {
-        Map<String, Object> args = request.arguments();
+        Map<String, Object> args = request.getArguments();
 
         String projectKey = (String) args.getOrDefault("projectKey", "SCRUM");
         String summary = (String) args.get("summary");

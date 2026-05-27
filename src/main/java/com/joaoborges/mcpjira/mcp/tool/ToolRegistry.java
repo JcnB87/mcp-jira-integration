@@ -18,10 +18,10 @@ public class ToolRegistry {
     }
 
     public ToolResponse execute(ToolRequest request) {
-        Tool tool = tools.get(request.toolName());
+        Tool tool = tools.get(request.getToolName());
 
         if (tool == null) {
-            throw new IllegalArgumentException("Unknown tool: " + request.toolName());
+            throw new IllegalArgumentException("Unknown tool: " + request.getToolName());
         }
 
         return tool.execute(request);
