@@ -3,6 +3,7 @@ package com.joaoborges.mcpjira.mcp.ai;
 import com.joaoborges.mcpjira.mcp.tool.ToolRegistry;
 import com.joaoborges.mcpjira.mcp.tool.ToolRequest;
 import com.joaoborges.mcpjira.mcp.tool.ToolResponse;
+import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
@@ -10,52 +11,52 @@ import java.util.Map;
 @Service
 public class AiToolService {
 
+    private final ChatClient chatClient;
     private final ToolRegistry toolRegistry;
 
-    public AiToolService(ToolRegistry toolRegistry) {
+    public AiToolService(ChatClient.Builder chatClientBuilder, ToolRegistry toolRegistry) {
+        this.chatClient = chatClientBuilder.build();
         this.toolRegistry = toolRegistry;
     }
 
     public ToolResponse executeFromPrompt(String prompt) {
-        ToolRequest request = mapPromptToToolRequest(prompt);
-        return toolRegistry.execute(request);
-    }
+        String systemPrompt = """
+                You are an assistant that converts user requests into Jira tool executions.
 
-    private ToolRequest mapPromptToToolRequest(String prompt) {
-        String normalizedPrompt = prompt.toLowerCase();
+                Available tools:
+                - create_issue: Creates a Jira issue. Requires projectKey, summary, description.
+                - list_issues: Lists Jira issues. Requires projectKey.
 
-        if (normalizedPrompt.contains("list")
-                || normalizedPrompt.contains("show")
-                || normalizedPrompt.contains("retrieve")) {
+                Rules:
+                - Return ONLY valid JSON.
+                - Do not include markdown.
+                - Do not include explanations.
+                - Use projectKey SCRUM unless another project key is explicitly mentioned.
+                - If the user asks to create, open, add or register a ticket, use create_issue.
+                - If the user asks to list, show, retrieve or see tickets, use list_issues.
 
-            return new ToolRequest(
-                    "list_issues",
-                    Map.of("projectKey", "SCRUM")
-            );
-        }
+                JSON format:
+                {
+                  "toolName": "create_issue",
+                  "arguments": {
+                    "projectKey": "SCRUM",
+                    "summary": "Short issue title",
+                    "description": "Detailed issue description"
+                  }
+                }
+                """;
 
-        return new ToolRequest(
-                "create_issue",
-                Map.of(
-                        "projectKey", "SCRUM",
-                        "summary", buildSummary(prompt),
-                        "description", "Created from AI mock prompt: " + prompt
-                )
+        AiToolSelection selection = chatClient.prompt()
+                .system(systemPrompt)
+                .user(prompt)
+                .call()
+                .entity(AiToolSelection.class);
+
+        ToolRequest request = new ToolRequest(
+                selection.getToolName(),
+                selection.getArguments()
         );
-    }
 
-    private String buildSummary(String prompt) {
-        String cleaned = prompt
-                .replaceAll("(?i)create a ticket", "")
-                .replaceAll("(?i)create ticket", "")
-                .replaceAll("(?i)create a jira task", "")
-                .replaceAll("(?i)create task", "")
-                .trim();
-
-        if (cleaned.isBlank()) {
-            return "AI generated Jira issue";
-        }
-
-        return cleaned.substring(0, Math.min(cleaned.length(), 80));
+        return toolRegistry.execute(request);
     }
 }

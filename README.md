@@ -1,6 +1,8 @@
-# 🚀 MCP Jira Integration (Spring Boot)
+# 🚀 MCP Jira Integration (Spring Boot + Spring AI + Ollama)
 
-Backend service built with **Spring Boot** integrating with the **Jira REST API**, following a modular design inspired by **Hexagonal Architecture** and evolving towards **MCP-style tools** and **AI-driven tool execution**.
+Backend service built with **Spring Boot**, integrating with the **Jira REST API** and powered by **Spring AI + Ollama** for natural language tool execution.
+
+The project follows a modular architecture inspired by **Hexagonal Architecture** and evolves toward a lightweight **MCP-style AI Tool Server**.
 
 ---
 
@@ -11,40 +13,107 @@ This application allows:
 - 📥 Retrieve Jira issues by project
 - 📤 Create Jira issues programmatically
 - 🔌 Expose functionality via REST endpoints
-- 🧩 Execute actions via MCP-style tools
-- 🤖 Execute tools from natural language prompts
+- 🧩 Execute MCP-style tools
+- 🤖 Use natural language prompts to trigger tools automatically
+- 🧠 Run AI locally with Ollama (no OpenAI billing required)
 
 ---
 
 # 🏗️ Architecture
 
-The project follows a simplified hexagonal structure:
-
 ```text
 com.joaoborges.mcpjira
 ├── application        # Business logic (JiraService)
 ├── domain
-│   ├── model          # Core domain models (JiraIssue)
-│   └── port           # Interfaces (JiraGateway)
+│   ├── model         # Core domain models
+│   └── port          # Interfaces / ports
 ├── infrastructure
-│   └── jira           # External integration (REST client)
+│   └── jira          # Jira REST API integration
 ├── mcp
-│   ├── tool           # MCP-style tools + registry
-│   └── ai             # AI prompt execution layer
-├── config             # Configuration
+│   ├── tool          # MCP-style tools + registry
+│   └── ai            # Spring AI integration
+├── config            # Configuration
 ```
 
 ---
 
-# ⚙️ Configuration
+# ⚙️ Requirements
 
-Set environment variables:
+- Java 17
+- Maven 3+
+- Ollama installed locally
+- Jira Cloud account + API token
+
+---
+
+# 🧠 Ollama Setup
+
+Install Ollama:
 
 ```bash
-JIRA_BASE=https://your-domain.atlassian.net
-JIRA_EMAIL=your-email
-JIRA_TOKEN=your-api-token
-JIRA_PROJECT_KEY=SCRUM
+brew install ollama
+```
+
+Start Ollama:
+
+```bash
+ollama serve
+```
+
+Pull a model:
+
+```bash
+ollama pull llama3
+```
+
+Test locally:
+
+```bash
+ollama run llama3
+```
+
+---
+
+# ⚙️ Environment Variables
+
+Set your Jira credentials:
+
+```bash
+export JIRA_BASE=https://your-domain.atlassian.net
+export JIRA_EMAIL=your-email
+export JIRA_TOKEN=your-jira-api-token
+export JIRA_PROJECT_KEY=SCRUM
+```
+
+---
+
+# ⚙️ application.properties
+
+```properties
+spring.application.name=mcp-jira
+
+# Jira
+jira.base-url=${JIRA_BASE}
+jira.email=${JIRA_EMAIL}
+jira.token=${JIRA_TOKEN}
+
+# Ollama
+spring.ai.ollama.base-url=http://localhost:11434
+spring.ai.ollama.chat.options.model=llama3
+```
+
+---
+
+# 🧪 Run Locally
+
+```bash
+mvn spring-boot:run
+```
+
+Application runs on:
+
+```text
+http://localhost:8080
 ```
 
 ---
@@ -78,33 +147,50 @@ Request:
 
 # 🧰 MCP-Style Tools
 
-## Available tools
+## Available Tools
 
 - `list_issues`
 - `create_issue`
 
 ---
 
-## List tools
+## List Tools
 
 ```bash
-curl "http://localhost:8080/mcp/tools"
+curl http://localhost:8080/mcp/tools
 ```
 
-Response:
+Example response:
 
 ```json
-["create_issue","list_issues"]
+[
+  {
+    "name": "create_issue",
+    "description": "Creates a Jira issue in a given project.",
+    "inputSchema": {
+      "summary": "Short issue title",
+      "projectKey": "Jira project key, for example SCRUM",
+      "description": "Detailed issue description"
+    }
+  },
+  {
+    "name": "list_issues",
+    "description": "Lists Jira issues for a given project.",
+    "inputSchema": {
+      "projectKey": "Jira project key, for example SCRUM"
+    }
+  }
+]
 ```
 
 ---
 
-# 🔧 Tool Execution (cURL)
+# 🔧 Direct Tool Execution
 
-## List issues
+## List Issues
 
 ```bash
-curl -X POST "http://localhost:8080/mcp/execute" \
+curl -X POST http://localhost:8080/mcp/execute \
   -H "Content-Type: application/json" \
   -d '{
     "toolName": "list_issues",
@@ -116,10 +202,10 @@ curl -X POST "http://localhost:8080/mcp/execute" \
 
 ---
 
-## Create issue
+## Create Issue
 
 ```bash
-curl -X POST "http://localhost:8080/mcp/execute" \
+curl -X POST http://localhost:8080/mcp/execute \
   -H "Content-Type: application/json" \
   -d '{
     "toolName": "create_issue",
@@ -133,11 +219,11 @@ curl -X POST "http://localhost:8080/mcp/execute" \
 
 ---
 
-# 🤖 AI Prompt Execution
+# 🤖 AI-Powered Tool Execution (Spring AI + Ollama)
 
-The project now supports natural language → tool execution.
+The application can interpret natural language prompts and automatically select the correct tool.
 
-Example:
+## Example: Create Ticket from Prompt
 
 ```bash
 curl -X POST http://localhost:8080/mcp/ai/execute \
@@ -147,257 +233,74 @@ curl -X POST http://localhost:8080/mcp/ai/execute \
   }'
 ```
 
-Response:
+Example response:
 
 ```json
 {
   "toolName": "create_issue",
   "result": {
-    "key": "SCRUM-8"
+    "key": "SCRUM-10"
   }
 }
 ```
 
 ---
 
-## Supported Prompt Behaviors
-
-### Create Jira issue
-
-Example prompt:
-
-```text
-Create a ticket saying login validation is broken
-```
-
----
-
-### List Jira issues
-
-Example prompt:
-
-```text
-List all issues in SCRUM
-```
-
----
-
-# 🔄 Request Flow (End-to-End)
-
-When executing a tool via cURL, the request flows through multiple layers before reaching Jira.
-
-## Example request
+## Example: List Issues from Prompt
 
 ```bash
-curl -X POST "http://localhost:8080/mcp/execute" \
+curl -X POST http://localhost:8080/mcp/ai/execute \
   -H "Content-Type: application/json" \
   -d '{
-    "toolName": "create_issue",
-    "arguments": {
-      "projectKey": "SCRUM",
-      "summary": "Created via Tool Registry",
-      "description": "Testing MCP-style execution"
-    }
+    "prompt": "List all issues in SCRUM"
   }'
 ```
 
 ---
 
-# 🧭 Flow Breakdown
+# 🧠 Current Capabilities
 
-## HTTP Request
+The AI layer currently:
 
-The request is sent to:
-
-```text
-/mcp/execute
-```
-
----
-
-## Controller Layer
-
-`McpToolController` receives the request and parses:
-
-- `toolName`
-- `arguments`
-
----
-
-## Tool Registry
-
-`ToolRegistry` dynamically resolves the tool:
-
-```text
-create_issue
-```
-
-and delegates execution to the correct implementation.
-
----
-
-## Tool Execution
-
-`CreateIssueTool` extracts:
-
-- `projectKey`
-- `summary`
-- `description`
-
----
-
-## Application Layer
-
-`JiraService` orchestrates the business logic.
-
----
-
-## Infrastructure Layer
-
-`JiraRestGateway`:
-
-- builds the Jira payload
-- performs the HTTP call
-
-```http
-POST /rest/api/3/issue
-```
-
----
-
-## Jira System
-
-Jira creates the issue and returns:
-
-```json
-{
-  "key": "SCRUM-8"
-}
-```
-
----
-
-## Response Propagation
-
-The response flows back through:
-
-```text
-Gateway → Service → Tool → Controller
-```
-
----
-
-## Final Response
-
-```json
-{
-  "toolName": "create_issue",
-  "result": {
-    "key": "SCRUM-8"
-  }
-}
-```
-
----
-
-# 🧠 End-to-End Execution Diagram
-
-```text
-                    ┌─────────────────────┐
-                    │      cURL / UI      │
-                    └──────────┬──────────┘
-                               │
-                               ▼
-                    ┌─────────────────────┐
-                    │  McpToolController  │
-                    └──────────┬──────────┘
-                               │
-                               ▼
-                    ┌─────────────────────┐
-                    │    ToolRegistry     │
-                    └──────────┬──────────┘
-                               │
-               ┌───────────────┴───────────────┐
-               │                               │
-               ▼                               ▼
-    ┌─────────────────────┐        ┌─────────────────────┐
-    │   CreateIssueTool   │        │    ListIssuesTool   │
-    └──────────┬──────────┘        └──────────┬──────────┘
-               │                               │
-               └───────────────┬───────────────┘
-                               ▼
-                    ┌─────────────────────┐
-                    │     JiraService     │
-                    └──────────┬──────────┘
-                               │
-                               ▼
-                    ┌─────────────────────┐
-                    │   JiraRestGateway   │
-                    └──────────┬──────────┘
-                               │
-                               ▼
-                    ┌─────────────────────┐
-                    │      Jira REST      │
-                    │       API           │
-                    └─────────────────────┘
-```
-
----
-
-# 🧠 AI Execution Mode
-
-The project currently runs in **AI mock mode**.
-
-Instead of relying on paid LLM APIs, prompts are deterministically mapped into tool executions locally.
-
-This allows:
-
-- local development
-- no API costs
-- deterministic testing
-- offline execution
-
-The architecture is already prepared for future Spring AI provider integration.
-
----
-
-# 🧪 Run Locally
-
-```bash
-mvn spring-boot:run
-```
-
-Then open:
-
-```text
-http://localhost:8080/test/issues?projectKey=SCRUM
-```
-
----
-
-# 🚀 Current Features
-
-- Jira issue creation
-- Jira issue listing
-- MCP-style tool abstraction
-- Tool registry
-- AI prompt execution
-- Spring Boot REST API
-- Hexagonal-inspired architecture
+- Reads tool metadata dynamically
+- Chooses the appropriate tool
+- Extracts parameters from prompts
+- Executes Jira actions automatically
+- Runs fully locally with Ollama
 
 ---
 
 # 🚀 Next Steps
 
-- Integrate real LLM providers
-- Dynamic tool selection
-- Structured output parsing
-- Multi-step agent execution
-- Tool capability discovery
-- Conversation memory
-- Additional Jira operations
-    - assignee
-    - labels
-    - priority
-    - transitions
-- MCP transport protocol support
+- Add more Jira tools
+  - update_issue
+  - assign_issue
+  - transition_issue
+  - add_comment
+
+- Add multiple AI providers
+  - OpenAI
+  - Ollama
+  - Taiga adapter
+
+- Improve AI reasoning
+- Add conversational memory
+- Add autonomous agent workflows
+- Expose as a real MCP Server
+
+---
+
+# ✅ Current Status
+
+Implemented and working:
+
+- ✅ Jira REST integration
+- ✅ Hexagonal architecture
+- ✅ Tool registry
+- ✅ Tool metadata
+- ✅ Spring AI integration
+- ✅ Ollama local LLM
+- ✅ Natural language → tool execution
+- ✅ Real Jira issue creation via AI
+
+---
