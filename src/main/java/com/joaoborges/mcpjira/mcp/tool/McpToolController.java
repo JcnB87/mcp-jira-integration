@@ -15,8 +15,8 @@ public class McpToolController {
     }
 
     @GetMapping("/tools")
-    public List<String> listTools() {
-        return toolRegistry.listToolNames();
+    public List<ToolMetadata> listTools() {
+        return toolRegistry.listToolMetadata();
     }
 
     @PostMapping("/execute")

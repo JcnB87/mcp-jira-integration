@@ -20,6 +20,19 @@ public class CreateIssueTool implements Tool {
     }
 
     @Override
+    public ToolMetadata metadata() {
+        return new ToolMetadata(
+                name(),
+                "Creates a Jira issue in a given project.",
+                Map.of(
+                        "projectKey", "Jira project key, for example SCRUM",
+                        "summary", "Short issue title",
+                        "description", "Detailed issue description"
+                )
+        );
+    }
+
+    @Override
     public ToolResponse execute(ToolRequest request) {
         Map<String, Object> args = request.getArguments();
 
@@ -27,16 +40,8 @@ public class CreateIssueTool implements Tool {
         String summary = (String) args.get("summary");
         String description = (String) args.get("description");
 
-        if (summary == null || summary.isBlank()) {
-            throw new IllegalArgumentException("Missing required argument: summary");
-        }
+        String issueKey = jiraService.createIssue(projectKey, summary, description);
 
-        if (description == null || description.isBlank()) {
-            throw new IllegalArgumentException("Missing required argument: description");
-        }
-
-        String key = jiraService.createIssue(projectKey, summary, description);
-
-        return new ToolResponse(name(), Map.of("key", key));
+        return new ToolResponse(name(), Map.of("key", issueKey));
     }
 }

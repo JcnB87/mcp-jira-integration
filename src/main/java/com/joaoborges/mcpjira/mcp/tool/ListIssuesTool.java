@@ -29,4 +29,15 @@ public class ListIssuesTool implements Tool {
         List<JiraIssue> issues = jiraService.getIssues(projectKey);
         return new ToolResponse(name(), issues);
     }
+
+    @Override
+    public ToolMetadata metadata() {
+        return new ToolMetadata(
+                name(),
+                "Lists Jira issues for a given project.",
+                Map.of(
+                        "projectKey", "Jira project key, for example SCRUM"
+                )
+        );
+    }
 }
